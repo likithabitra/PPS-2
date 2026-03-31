@@ -1,0 +1,110 @@
+// DOM Elements
+const todoInput = document.getElementById('todoInput');
+const addBtn = document.getElementById('addBtn');
+const todoList = document.getElementById('todoList');
+const emptyState = document.getElementById('emptyState');
+const totalCount = document.getElementById('totalCount');
+const completedCount = document.getElementById('completedCount');
+
+// Initialize from localStorage
+let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+// Event Listeners
+addBtn.addEventListener('click', addTodo);
+todoInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') addTodo();
+});
+
+// Initialize the app
+renderTodos();
+updateStats();
+
+// Add a new todo
+function addTodo() {
+    const text = todoInput.value.trim();
+    
+    if (text === '') {
+        alert('Please enter a todo!');
+        return;
+    }
+
+    const todo = {
+        id: Date.now(),
+        text: text,
+        completed: false
+    };
+
+    todos.push(todo);
+    saveTodos();
+    renderTodos();
+    updateStats();
+    todoInput.value = '';
+    todoInput.focus();
+}
+
+// Render all todos
+function renderTodos() {
+    todoList.innerHTML = '';
+
+    if (todos.length === 0) {
+        emptyState.classList.add('show');
+        return;
+    }
+
+    emptyState.classList.remove('show');
+
+    todos.forEach(todo => {
+        const li = document.createElement('li');
+        li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+
+        li.innerHTML = `
+            <input 
+                type="checkbox" 
+                class="checkbox" 
+                ${todo.completed ? 'checked' : ''}
+                onchange="toggleTodo(${todo.id})"
+            >
+            <span class="todo-text">${escapeHtml(todo.text)}</span>
+            <button class="delete-btn" onclick="deleteTodo(${todo.id})">Delete</button>
+        `;
+
+        todoList.appendChild(li);
+    });
+}
+
+// Toggle todo completion
+function toggleTodo(id) {
+    const todo = todos.find(t => t.id === id);
+    if (todo) {
+        todo.completed = !todo.completed;
+        saveTodos();
+        renderTodos();
+        updateStats();
+    }
+}
+
+// Delete a todo
+function deleteTodo(id) {
+    todos = todos.filter(t => t.id !== id);
+    saveTodos();
+    renderTodos();
+    updateStats();
+}
+
+// Update statistics
+function updateStats() {
+    totalCount.textContent = todos.length;
+    completedCount.textContent = todos.filter(t => t.completed).length;
+}
+
+// Save to localStorage
+function saveTodos() {
+    localStorage.setItem('todos', JSON.stringify(todos));
+}
+
+// Escape HTML to prevent XSS
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
